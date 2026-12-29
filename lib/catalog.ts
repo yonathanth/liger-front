@@ -1,7 +1,7 @@
 /**
  * The public catalog (plans, add-ons, weekly classes) as synced from the desktop app.
- * Read on the server and cached for a minute, so a price changed at the desk shows on
- * the site shortly after the next sync, with no deploy.
+ * Read at build time and again in the browser (useLiveCatalog), so a price changed at the
+ * desk shows on the site after the next sync, with no deploy.
  */
 import { API_URL } from "@/lib/api";
 
@@ -52,9 +52,7 @@ const EMPTY: Catalog = { plans: [], addons: [], classes: [] };
 /** Never throws: if the API is down the pages render their empty states. */
 export async function getCatalog(): Promise<Catalog> {
   try {
-    const res = await fetch(`${API_URL}/api/site/catalog`, {
-      next: { revalidate: 60 },
-    });
+    const res = await fetch(`${API_URL}/api/site/catalog`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = (await res.json()) as Partial<Catalog>;
     return {

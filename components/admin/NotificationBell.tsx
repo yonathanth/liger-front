@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { notificationsApi, AppNotification } from '@/lib/api';
 import { restorePush } from '@/lib/push';
 import { notificationIcon, notifyNotificationsChanged, onNotificationsChanged, timeAgo } from '@/lib/notifications';
+import { adminHref } from '@/lib/admin-href';
 
 const POLL_MS = 30_000;
 
@@ -101,7 +102,7 @@ export default function NotificationBell() {
       setCount((c) => Math.max(0, c - 1));
       notificationsApi.markRead([n.id]).then(notifyNotificationsChanged).catch(() => undefined);
     }
-    router.push(n.url);
+    router.push(adminHref(n.url));
   };
 
   const markAll = async () => {

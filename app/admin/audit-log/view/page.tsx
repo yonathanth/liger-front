@@ -1,16 +1,13 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { auditLogApi, AuditEntry } from '@/lib/api';
 import { areaIcon, fieldChanges, formatDateTime, humanize, showValue } from '@/lib/audit';
+import { adminHref } from '@/lib/admin-href';
 
-interface Props {
-  params: Promise<{ id: string }>;
-}
-
-export default function AuditEntryPage({ params }: Props) {
-  const { id } = use(params);
+function AuditEntryPage({ id }: { id: string }) {
   const [entry, setEntry] = useState<AuditEntry | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,7 +56,7 @@ export default function AuditEntryPage({ params }: Props) {
       'About',
       entry.entityType ? (
         entry.link ? (
-          <Link href={entry.link} className="text-primary hover:underline">
+          <Link href={adminHref(entry.link)} className="text-primary hover:underline">
             {humanize(entry.entityType)} #{entry.entityId} →
           </Link>
         ) : (
@@ -140,5 +137,19 @@ export default function AuditEntryPage({ params }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+/** The id comes from ?id=, so one built page serves every record. Keyed, so moving between records starts fresh. */
+function FromQuery() {
+  const id = useSearchParams().get('id') ?? '';
+  return <AuditEntryPage key={id} id={id} />;
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <FromQuery />
+    </Suspense>
   );
 }

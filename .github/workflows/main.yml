@@ -1,53 +1,60 @@
+name: Deploy Liger website
 
-name: Deploy Liger Gym Frontend
-
+# Off until the server is set up: repo → Settings → Variables → DEPLOY_ENABLED = true.
 on:
   push:
-    branches:
-      - master
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
-  deploy_production:
-    if: github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-
+  deploy:
+    if: vars.DEPLOY_ENABLED == 'true'
+    # Same Ubuntu as the server, so packages built here run there.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Connect with VPS via SSH
-        uses: appleboy/ssh-action@v1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # Built here, not on the server: it's small and shared with other live apps.
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://api.ligergymaddis.com
+          NEXT_PUBLIC_SITE_URL: https://ligergymaddis.com
+      - name: Pack the build
+        run: tar -czf build.tgz out deploy/release.sh
+      - name: Send the build
+        uses: appleboy/scp-action@v1
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT }}
+          source: build.tgz
+          target: apps/liger-site-incoming
+      - name: Go live
+        uses: appleboy/ssh-action@v1
+        env:
+          SHA: ${{ github.sha }}
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          envs: SHA
+          command_timeout: 10m
           script: |
             set -e
-
-            mkdir -p ~/apps/ligergym-frontend
-            cd ~/apps/ligergym-frontend
-
-            if [ -d ".git" ]; then
-              echo "Pulling latest changes..."
-              git stash
-              git pull origin master
-            else
-              echo "Cloning frontend repository..."
-              git clone -b master https://github.com/yonathanth/liger-front.git .
-            fi
-
-            echo "Installing dependencies..."
-            npm install --force
-
-            echo "Building frontend..."
-            npm run build
-
-            echo "Starting frontend on port 3233..."
-            # Delete and re-create so a port change takes effect (restart keeps the old args)
-            if pm2 describe ligergym-frontend > /dev/null 2>&1; then
-              pm2 delete ligergym-frontend
-            fi
-            PORT=3233 pm2 start npm --name "ligergym-frontend" -- start -- -p 3233
-
-            pm2 save
+            cd ~/apps/liger-site-incoming
+            tar -xzf build.tgz deploy/release.sh
+            bash deploy/release.sh liger "$SHA" "$PWD/build.tgz"

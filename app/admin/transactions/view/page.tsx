@@ -1,13 +1,10 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { transactionsApi, Transaction } from '@/lib/api';
 import { formatDateTime, humanize } from '@/lib/audit';
-
-interface Props {
-  params: Promise<{ id: string }>;
-}
 
 const SOURCE_LABELS: Record<NonNullable<Transaction['source']>, string> = {
   membership: 'Membership',
@@ -21,8 +18,7 @@ const money = (amount: number | undefined) =>
     ? '—'
     : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'ETB', maximumFractionDigits: 2 }).format(amount);
 
-export default function TransactionDetailPage({ params }: Props) {
-  const { id } = use(params);
+function TransactionDetailPage({ id }: { id: string }) {
   const [tx, setTx] = useState<Transaction | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,7 +66,7 @@ export default function TransactionDetailPage({ params }: Props) {
     [
       'Member',
       tx.member ? (
-        <Link href={`/admin/members/${tx.member.id}`} className="text-primary hover:underline">
+        <Link href={`/admin/members/view?id=${tx.member.id}`} className="text-primary hover:underline">
           {tx.member.fullName} →
         </Link>
       ) : (
@@ -86,7 +82,7 @@ export default function TransactionDetailPage({ params }: Props) {
       'Recorded by',
       tx.recordedBy ? (
         tx.recordedBy.auditId != null ? (
-          <Link href={`/admin/audit-log/${tx.recordedBy.auditId}`} className="text-primary hover:underline">
+          <Link href={`/admin/audit-log/view?id=${tx.recordedBy.auditId}`} className="text-primary hover:underline">
             {tx.recordedBy.username}
             {tx.recordedBy.role ? ` (${tx.recordedBy.role})` : ''} →
           </Link>
@@ -139,5 +135,19 @@ export default function TransactionDetailPage({ params }: Props) {
         </dl>
       </div>
     </div>
+  );
+}
+
+/** The id comes from ?id=, so one built page serves every record. Keyed, so moving between records starts fresh. */
+function FromQuery() {
+  const id = useSearchParams().get('id') ?? '';
+  return <TransactionDetailPage key={id} id={id} />;
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <FromQuery />
+    </Suspense>
   );
 }

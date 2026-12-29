@@ -123,7 +123,7 @@ export default function AuditLogPage() {
             {items.map((e) => (
               <Link
                 key={e.id}
-                href={`/admin/audit-log/${e.id}`}
+                href={`/admin/audit-log/view?id=${e.id}`}
                 className="p-4 flex gap-4 hover:bg-surface-dark-lighter/40 transition-colors"
               >
                 <span className="size-10 shrink-0 rounded-full flex items-center justify-center bg-primary/10 text-primary">

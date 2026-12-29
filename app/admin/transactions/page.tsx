@@ -889,7 +889,7 @@ export default function TransactionsPage() {
           columns={columns}
           data={transactions?.data || []}
           keyExtractor={(transaction) => transaction.id}
-          onRowClick={(transaction) => router.push(`/admin/transactions/${transaction.id}`)}
+          onRowClick={(transaction) => router.push(`/admin/transactions/view?id=${transaction.id}`)}
           isLoading={isLoading}
           emptyMessage="No transactions found"
         />

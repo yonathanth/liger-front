@@ -21,9 +21,6 @@ export const metadata: Metadata = {
   alternates: { canonical: `${SITE_BASE_URL}/services` },
 };
 
-// Prices come from the desktop app; refresh at most once a minute.
-export const revalidate = 60;
-
 export default async function ServicesPage() {
   const catalog = await getCatalog();
 

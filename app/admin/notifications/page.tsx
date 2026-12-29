@@ -11,6 +11,7 @@ import {
 } from '@/lib/api';
 import { currentSubscription, disablePush, enablePush, pushSupport, PushSupport } from '@/lib/push';
 import { notificationIcon, notifyNotificationsChanged, onNotificationsChanged, timeAgo } from '@/lib/notifications';
+import { adminHref } from '@/lib/admin-href';
 
 const TYPES = Object.keys(NOTIFICATION_TYPE_LABELS) as NotificationType[];
 const PAGE_SIZE = 20;
@@ -66,7 +67,7 @@ export default function NotificationsPage() {
 
   const open = (n: AppNotification) => {
     if (!n.read) notificationsApi.markRead([n.id]).then(notifyNotificationsChanged).catch(() => undefined);
-    router.push(n.url);
+    router.push(adminHref(n.url));
   };
 
   const markAll = async () => {

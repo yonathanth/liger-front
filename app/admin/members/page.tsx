@@ -244,7 +244,7 @@ export default function MembersPage() {
           keyExtractor={(member) => member.id}
           isLoading={isLoading}
           emptyMessage="No members found"
-          onRowClick={(member) => router.push(`/admin/members/${member.id}`)}
+          onRowClick={(member) => router.push(`/admin/members/view?id=${member.id}`)}
         />
         {members && (
           <Pagination

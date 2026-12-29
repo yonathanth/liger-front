@@ -9,10 +9,12 @@ import { PlanCard } from "../components/PlanCard";
 import { FaqList } from "../components/FaqList";
 import { ScrollReveal } from "../components/ScrollReveal";
 import { groupPlans, titleCase, type Catalog } from "@/lib/catalog";
+import { useLiveCatalog } from "@/lib/use-live-catalog";
 import { PHONE_DISPLAY, PHONE_E164 } from "@/lib/site";
 import { servicesFaq } from "@/lib/faq-content";
 
-export function ServicesContent({ catalog }: { catalog: Catalog }) {
+export function ServicesContent({ catalog: initial }: { catalog: Catalog }) {
+  const catalog = useLiveCatalog(initial);
   const groups = groupPlans(catalog.plans);
   const { classes } = catalog;
 
